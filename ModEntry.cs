@@ -1,9 +1,9 @@
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -34,9 +34,6 @@ internal sealed class ModEntry : Mod
 
     private const string HorseFlutePowerId =
         "Rowan1310.WalletFluteScepter_HorseFlute";
-
-    private const string HorseFluteIconAsset =
-        "Mods/Rowan1310.WalletFluteScepter/HorseFlutePower";
 
     private ModConfig Config = new();
 
@@ -459,18 +456,6 @@ internal sealed class ModEntry : Mod
         AssetRequestedEventArgs e
     )
     {
-        if (e.NameWithoutLocale.IsEquivalentTo(
-            HorseFluteIconAsset
-        ))
-        {
-            e.LoadFrom(
-                CreateHorseFlutePowerIcon,
-                AssetLoadPriority.Exclusive
-            );
-
-            return;
-        }
-
         if (!e.NameWithoutLocale.IsEquivalentTo(
             "Data/Powers"
         ))
@@ -540,10 +525,10 @@ internal sealed class ModEntry : Mod
                         "Summon your horse to your location.",
 
                     TexturePath =
-                        HorseFluteIconAsset,
+                        "Maps/springobjects",
 
                     TexturePosition =
-                        Point.Zero,
+                        new Point(368, 592),
 
                     UnlockedCondition =
                         $"PLAYER_MOD_DATA Current {HorseFluteWalletFlag} true",
@@ -567,123 +552,6 @@ internal sealed class ModEntry : Mod
             ["Spiderbuttons.SpecialPowerUtilities/Tab"] =
                 ModManifest.UniqueID
         };
-    }
-
-    // ---------------------------------------------------------
-    // HORSE FLUTE ICON
-    // ---------------------------------------------------------
-
-    private Texture2D CreateHorseFlutePowerIcon()
-    {
-        const int renderSize = 64;
-
-        const int iconSize = 16;
-
-        GraphicsDevice graphicsDevice =
-            Game1.graphics.GraphicsDevice;
-
-        RenderTargetBinding[] previousTargets =
-            graphicsDevice.GetRenderTargets();
-
-        RenderTarget2D inventoryRender = new(
-            graphicsDevice,
-            renderSize,
-            renderSize,
-            false,
-            SurfaceFormat.Color,
-            DepthFormat.None
-        );
-
-        RenderTarget2D powerIcon = new(
-            graphicsDevice,
-            iconSize,
-            iconSize,
-            false,
-            SurfaceFormat.Color,
-            DepthFormat.None
-        );
-
-        try
-        {
-            Item item =
-                ItemRegistry.Create(HorseFluteItemId);
-
-            graphicsDevice.SetRenderTarget(
-                inventoryRender
-            );
-
-            graphicsDevice.Clear(Color.Transparent);
-
-            using (SpriteBatch spriteBatch =
-                new(graphicsDevice))
-            {
-                spriteBatch.Begin(
-                    SpriteSortMode.Deferred,
-                    BlendState.AlphaBlend,
-                    SamplerState.PointClamp,
-                    DepthStencilState.None,
-                    RasterizerState.CullNone
-                );
-
-                item.drawInMenu(
-                    spriteBatch,
-                    Vector2.Zero,
-                    1f,
-                    1f,
-                    0.89f,
-                    StackDrawType.Hide,
-                    Color.White,
-                    drawShadow: true
-                );
-
-                spriteBatch.End();
-            }
-
-            graphicsDevice.SetRenderTarget(powerIcon);
-
-            graphicsDevice.Clear(Color.Transparent);
-
-            using (SpriteBatch spriteBatch =
-                new(graphicsDevice))
-            {
-                spriteBatch.Begin(
-                    SpriteSortMode.Deferred,
-                    BlendState.AlphaBlend,
-                    SamplerState.PointClamp,
-                    DepthStencilState.None,
-                    RasterizerState.CullNone
-                );
-
-                spriteBatch.Draw(
-                    inventoryRender,
-                    new Rectangle(
-                        0,
-                        0,
-                        iconSize,
-                        iconSize
-                    ),
-                    new Rectangle(
-                        0,
-                        0,
-                        renderSize,
-                        renderSize
-                    ),
-                    Color.White
-                );
-
-                spriteBatch.End();
-            }
-
-            return powerIcon;
-        }
-        finally
-        {
-            graphicsDevice.SetRenderTargets(
-                previousTargets
-            );
-
-            inventoryRender.Dispose();
-        }
     }
 
     // ---------------------------------------------------------
