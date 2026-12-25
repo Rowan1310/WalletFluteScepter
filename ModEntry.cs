@@ -43,6 +43,8 @@ internal sealed class ModEntry : Mod
 
     private int AutoMountTicks;
 
+    private int AutoMountAttemptCooldown;
+
     public override void Entry(IModHelper helper)
     {
         Config = helper.ReadConfig<ModConfig>();
@@ -366,6 +368,14 @@ internal sealed class ModEntry : Mod
                 return;
             }
 
+            // Reset any previous auto-mount attempt.
+            AutoMountPending = false;
+
+            AutoMountTicks = 0;
+
+            AutoMountAttemptCooldown = 0;
+
+            // Use the game's native Horse Flute behavior.
             if (obj.performUseAction(
                 Game1.currentLocation
             ))
@@ -373,6 +383,8 @@ internal sealed class ModEntry : Mod
                 AutoMountPending = true;
 
                 AutoMountTicks = 0;
+
+                AutoMountAttemptCooldown = 0;
             }
         }
         catch (Exception ex)
@@ -396,26 +408,38 @@ internal sealed class ModEntry : Mod
         if (!AutoMountPending || !Context.IsWorldReady)
             return;
 
+        // Mounting has actually completed.
         if (Game1.player.isRidingHorse())
         {
             AutoMountPending = false;
 
+            AutoMountAttemptCooldown = 0;
+
             return;
         }
 
+        // Prevent the process from running indefinitely.
         if (++AutoMountTicks > 300)
         {
             AutoMountPending = false;
 
+            AutoMountAttemptCooldown = 0;
+
             return;
         }
 
-        if (!Game1.player.canMove
-            || Game1.currentLocation is null)
-        {
+        if (Game1.currentLocation is null)
             return;
-        }
 
+        // Wait until the player can move again.
+        if (!Game1.player.canMove)
+            return;
+
+        // Horse Flute animation must be completely finished.
+        if (Game1.player.FarmerSprite.PauseForSingleAnimation)
+            return;
+
+        // Find the player's own horse in the current location.
         Horse? horse =
             Game1.currentLocation.characters
                 .OfType<Horse>()
@@ -427,24 +451,47 @@ internal sealed class ModEntry : Mod
         if (horse is null)
             return;
 
-        // Use vanilla horse interaction.
-        // This should preserve normal mounting behavior.
+        // Do not interact again while mounting is in progress,
+        // or if the horse is already being ridden.
+        if (horse.rider is not null
+            || horse.mounting.Value)
+        {
+            return;
+        }
 
-        if (Math.Abs(
+        // The horse must be within interaction range.
+        int tileDistanceX =
+            Math.Abs(
                 Game1.player.getTileX() - horse.getTileX()
-            ) <= 1
-            &&
+            );
+
+        int tileDistanceY =
             Math.Abs(
                 Game1.player.getTileY() - horse.getTileY()
-            ) <= 1
-            &&
-            horse.checkAction(
-                Game1.player,
-                Game1.currentLocation
-            ))
+            );
+
+        if (tileDistanceX > 1 || tileDistanceY > 1)
+            return;
+
+        // Avoid repeatedly requesting the horse interaction.
+        if (AutoMountAttemptCooldown > 0)
         {
-            AutoMountPending = false;
+            AutoMountAttemptCooldown--;
+
+            return;
         }
+
+        // Use the vanilla horse mounting interaction.
+        // checkAction() may return true before mounting finishes,
+        // so do NOT clear AutoMountPending here.
+        horse.checkAction(
+            Game1.player,
+            Game1.currentLocation
+        );
+
+        // Retry later if the asynchronous mount request
+        // was rejected or did not complete.
+        AutoMountAttemptCooldown = 30;
     }
 
     // ---------------------------------------------------------
