@@ -1,0 +1,65 @@
+
+name: Build WalletFluteScepter
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Download Stardew Valley references
+        run: |
+          mkdir -p game-libs
+
+          BASE_URL="https://raw.githubusercontent.com/Rowan1310/UltraSmoothAndroid/main/game-libs"
+
+          FILES=(
+            "Stardew Valley.dll"
+            "StardewModdingAPI.dll"
+            "StardewValley.GameData.dll"
+            "SMAPI.Toolkit.CoreInterfaces.dll"
+            "0Harmony.dll"
+            "MonoGame.Framework.dll"
+            "xTile.dll"
+          )
+
+          for FILE in "${FILES[@]}"; do
+            echo "Downloading: $FILE"
+            curl -fL "$BASE_URL/$FILE" \
+              -o "game-libs/$FILE"
+          done
+
+      - name: Restore dependencies
+        run: dotnet restore WalletFluteScepter.csproj
+
+      - name: Build Release
+        run: dotnet build WalletFluteScepter.csproj --configuration Release --no-restore
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WalletFluteScepter
+          path: |
+            bin/Release/net9.0/WalletFluteScepter.dll
+            manifest.json
+            README.md
+          if-no-files-found: error
