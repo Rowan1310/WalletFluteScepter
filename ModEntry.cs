@@ -306,36 +306,54 @@ internal sealed class ModEntry : Mod
 
     private void UseReturnScepter()
     {
+        if (!Context.IsWorldReady
+            || Game1.player is null
+            || Game1.currentLocation is null)
+        {
+            return;
+        }
+
+        Farmer player = Game1.player;
+
+        if (!player.canMove
+            || player.UsingTool
+            || player.bathingClothes
+            || player.onBridge.Value)
+        {
+            return;
+        }
+
         try
         {
             Item item =
                 ItemRegistry.Create(ScepterItemId);
 
-            if (item is StardewValley.Object obj)
+            if (item is not Wand wand)
             {
-                obj.performUseAction(
-                    Game1.currentLocation
+                Monitor.Log(
+                    $"Unexpected Return Scepter type: {item.GetType().FullName}",
+                    LogLevel.Error
                 );
 
                 return;
             }
 
-            if (item is Tool tool)
-            {
-                tool.DoFunction(
-                    Game1.currentLocation,
-                    (int)Game1.player.Position.X,
-                    (int)Game1.player.Position.Y,
-                    0,
-                    Game1.player
-                );
+            // Initialize the user required by the delayed vanilla warp.
+            // Without this, wandWarpForReal() can throw NullReferenceException.
+            wand.lastUser = player;
 
-                return;
-            }
+            // Preserve the original vanilla Return Scepter behavior.
+            wand.DoFunction(
+                Game1.currentLocation,
+                (int)player.Position.X,
+                (int)player.Position.Y,
+                0,
+                player
+            );
 
             Monitor.Log(
-                $"Unexpected Return Scepter type: {item.GetType().FullName}",
-                LogLevel.Error
+                "Return Scepter activated through native Wand behavior.",
+                LogLevel.Trace
             );
         }
         catch (Exception ex)
