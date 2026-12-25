@@ -27,7 +27,10 @@ jobs:
           dotnet-version: 9.0.x
 
       - name: Download Stardew Valley references
+        shell: bash
         run: |
+          set -euo pipefail
+
           mkdir -p game-libs
 
           BASE_URL="https://raw.githubusercontent.com/Rowan1310/UltraSmoothAndroid/main/game-libs"
@@ -43,10 +46,18 @@ jobs:
           )
 
           for FILE in "${FILES[@]}"; do
+            URL_FILE="${FILE// /%20}"
+
             echo "Downloading: $FILE"
-            curl -fL "$BASE_URL/$FILE" \
-              -o "game-libs/$FILE"
+
+            curl --fail --location --retry 3 \
+              "$BASE_URL/$URL_FILE" \
+              --output "game-libs/$FILE"
+
+            test -s "game-libs/$FILE"
           done
+
+          echo "All reference DLLs downloaded successfully."
 
       - name: Restore dependencies
         run: dotnet restore WalletFluteScepter.csproj
