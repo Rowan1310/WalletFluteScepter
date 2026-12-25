@@ -1,3 +1,4 @@
+
 using System;
 using StardewModdingAPI;
 using StardewModdingAPI.Utilities;
@@ -5,7 +6,7 @@ using Microsoft.Xna.Framework;
 
 namespace WalletFluteScepter;
 
-internal interface IGenericModConfigMenuApi
+public interface IGenericModConfigMenuApi
 {
     void Register(
         IManifest mod,
@@ -26,7 +27,7 @@ internal interface IGenericModConfigMenuApi
     );
 }
 
-internal interface ISpecialPowerApi
+public interface ISpecialPowerApi
 {
     bool RegisterPowerCategory(
         string uniqueID,
