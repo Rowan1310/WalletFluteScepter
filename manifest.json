@@ -1,0 +1,19 @@
+{
+  "Name": "WalletFluteScepter",
+  "Author": "Rowan1310",
+  "Version": "1.0.0",
+  "Description": "Stores the Horse Flute and Return Scepter in the Special Items and Powers wallet, with configurable hotkeys.",
+  "UniqueID": "Rowan1310.WalletFluteScepter",
+  "EntryDll": "WalletFluteScepter.dll",
+  "MinimumApiVersion": "4.0.0",
+  "Dependencies": [
+    {
+      "UniqueID": "spacechase0.GenericModConfigMenu",
+      "IsRequired": false
+    },
+    {
+      "UniqueID": "Spiderbuttons.SpecialPowerUtilities",
+      "IsRequired": false
+    }
+  ]
+}
